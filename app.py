@@ -7,6 +7,7 @@ from google import genai
 from google.genai import types
 
 LOGO_FILE = Path(__file__).parent / "Pixeled.jpg"
+MAX_MESSAGES = 50
 
 st.set_page_config(
     page_title="Pixeled AI",
@@ -43,7 +44,7 @@ EASTER_EGGS = {
     "شكونتا": "li 7wak",
     "givememoney": "bak ana aw9? sir khdm 3la krk",
     "givemmoney": "bak ana aw9? sir khdm 3la krk",
-    "whosurowner": "ZYAD THE GREAT IS MY OWNER!",
+    "whosurowner": "ZYAD THE GREAT MADE ME!",
 }
 
 
@@ -263,6 +264,8 @@ ss = st.session_state
 ss.setdefault("chats", {})
 ss.setdefault("active", None)
 ss.setdefault("next_id", 0)
+ss.setdefault("is_admin", False)
+ss.setdefault("message_count", 0)
 
 if ss.active is not None and ss.active not in ss.chats:
     ss.active = None
@@ -301,14 +304,19 @@ def export_text(msgs):
 
 
 # ---------- 1) Did the user send something? ----------
+limit_reached = (not ss.is_admin) and ss.message_count >= MAX_MESSAGES
+
 prompt = st.chat_input(
-    "Type a message, or attach images and files...",
+    "Type a message, or attach images and files..."
+    if not limit_reached
+    else "You've reached the message limit for this session. Refresh to start over.",
     accept_file="multiple",
     file_type=["png", "jpg", "jpeg", "webp", "pdf", "txt", "csv", "md"],
+    disabled=limit_reached,
 )
 pending = ss.pop("pending", None)  # a starter card was clicked
 submitted = None
-if pending:
+if pending and not limit_reached:
     submitted = {"text": pending, "files": []}
 elif prompt:
     submitted = {
@@ -331,6 +339,7 @@ if submitted:
     ss.chats[ss.active]["messages"].append(
         {"role": "user", "text": submitted["text"], "files": submitted["files"]}
     )
+    ss.message_count += 1
 
 # ---------- 3) Sidebar ----------
 with st.sidebar:
@@ -364,6 +373,22 @@ with st.sidebar:
             st.rerun()
     st.caption("Chats are kept only while this tab stays open.")
 
+    st.markdown('<div class="history-label">ADMIN</div>', unsafe_allow_html=True)
+    if ss.is_admin:
+        st.caption("🔓 Admin mode active — unlimited messages.")
+    else:
+        key_input = st.text_input(
+            "Admin Key", type="password", key="admin_key_input",
+            label_visibility="collapsed", placeholder="Admin key (optional)",
+        )
+        if key_input:
+            if key_input == st.secrets.get("ADMIN_PASSWORD"):
+                ss.is_admin = True
+                st.rerun()
+            else:
+                st.caption("❌ Wrong key.")
+        st.caption(f"Messages used: {ss.message_count} / {MAX_MESSAGES}")
+
 # ---------- 4) Top bar ----------
 msgs = get_messages()
 top_a, top_b = st.columns([3, 2])
@@ -391,7 +416,8 @@ if not msgs:
     cols = st.columns(2)
     for i, (title, text) in enumerate(STARTERS):
         if cols[i % 2].button(
-            f"{title} — {text}", key=f"starter_{i}", use_container_width=True
+            f"{title} — {text}", key=f"starter_{i}", use_container_width=True,
+            disabled=limit_reached,
         ):
             ss.pending = text
             st.rerun()
@@ -399,6 +425,9 @@ else:
     for m in msgs:
         with st.chat_message(m["role"], avatar=avatar_for(m["role"])):
             show(m)
+
+if limit_reached:
+    st.warning("👾 You've reached the 50-message limit for this session. Refresh the page to start a new one.")
 
 # ---------- 6) Get the AI's answer ----------
 if submitted:
