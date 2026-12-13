@@ -442,7 +442,7 @@ if submitted:
                 if chunk.text:
                     answer += chunk.text
                     placeholder.markdown(answer)
-                except Exception as e:
+            except Exception as e:
             answer = "👾 Att a jmi, had Pixeled khassah lmi7waya..."
             placeholder.error(answer)
 
