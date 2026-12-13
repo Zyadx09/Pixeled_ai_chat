@@ -1,10 +1,16 @@
 import base64
+from pathlib import Path
 
 import streamlit as st
 from google import genai
 from google.genai import types
 
-st.set_page_config(page_title="Pixeled AI", page_icon="👾")
+LOGO_FILE = Path(__file__).parent / "Pixeled.jpg"
+
+st.set_page_config(
+    page_title="Pixeled AI",
+    page_icon=str(LOGO_FILE) if LOGO_FILE.exists() else "👾",
+)
 
 client = genai.Client(
     api_key=st.secrets["GEMINI_API_KEY"],
@@ -27,8 +33,8 @@ STARTERS = [
     ("🛠️ FIX BUGS", "Help me understand why my code gives an error"),
 ]
 
-# ---------- Pixel logo (drawn from text, no image file needed) ----------
-LOGO = [
+# ---------- Backup pixel robot (only used if Pixeled.jpg is missing) ----------
+ROBOT = [
     ".....OO.....",
     ".....OO.....",
     "..OOOOOOOO..",
@@ -44,9 +50,13 @@ LOGO = [
 COLORS = {"O": "#f4efff", "P": "#f39cf6", "D": "#100b26"}
 
 
+@st.cache_data
 def make_logo_uri():
+    if LOGO_FILE.exists():
+        data = base64.b64encode(LOGO_FILE.read_bytes()).decode()
+        return "data:image/jpeg;base64," + data
     rects = ""
-    for y, row in enumerate(LOGO):
+    for y, row in enumerate(ROBOT):
         for x, c in enumerate(row):
             if c in COLORS:
                 rects += (
@@ -101,9 +111,9 @@ CSS = """
     border-bottom: 3px dashed var(--border);
 }
 .brand-logo {
-    width: 48px; height: 48px; box-sizing: border-box; padding: 4px;
+    width: 52px; height: 52px; object-fit: cover;
     border: 3px solid var(--pink); box-shadow: 4px 4px 0 var(--navy);
-    background: var(--indigo); image-rendering: pixelated;
+    background: var(--indigo);
 }
 .brand-title {
     font-family: 'Press Start 2P', monospace !important; font-size: 15px;
@@ -170,9 +180,9 @@ CSS = """
 /* ----- Welcome screen ----- */
 .welcome { text-align: center; margin: 24px auto 14px; }
 .welcome-logo {
-    width: 88px; height: 88px; box-sizing: border-box; padding: 8px;
+    width: 110px; height: 110px; object-fit: cover;
     border: 4px solid var(--pink); box-shadow: 6px 6px 0 var(--indigo);
-    background: var(--indigo); image-rendering: pixelated;
+    background: var(--indigo);
 }
 .welcome-title {
     font-family: 'Press Start 2P', monospace !important; font-size: 18px;
@@ -256,7 +266,9 @@ def show(msg):
 
 
 def avatar_for(role):
-    return "🕹️" if role == "user" else "👾"
+    if role == "user":
+        return "🕹️"
+    return str(LOGO_FILE) if LOGO_FILE.exists() else "👾"
 
 
 def export_text(msgs):
