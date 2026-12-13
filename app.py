@@ -61,7 +61,10 @@ if prompt:
         stream = client.models.generate_content_stream(
             model=MODEL,
             contents=contents,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM),
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM,
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
+            ),
         )
         for chunk in stream:
             if chunk.text:
