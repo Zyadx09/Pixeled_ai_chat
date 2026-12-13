@@ -1,4 +1,5 @@
 import base64
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -32,6 +33,23 @@ STARTERS = [
     ("⚡ BRAINSTORM", "Generate 5 cyberpunk startup names"),
     ("🛠️ FIX BUGS", "Help me understand why my code gives an error"),
 ]
+
+# ---------- Funny secret answers ----------
+# Messages are cleaned first: lowercase, no spaces/punctuation, repeated letters merged.
+# So "Chkoun nta??", "CHKON NTAAA" and "chkon nta" all become the same thing.
+EASTER_EGGS = {
+    "chkonta": "li 7wak",
+    "chkounta": "li 7wak",
+    "shkonta": "li 7wak",
+    "shkounta": "li 7wak",
+    "شكونتا": "li 7wak",
+}
+
+
+def clean(text):
+    text = re.sub(r"[^\w]+", "", text.lower())
+    return re.sub(r"(.)\1+", r"\1", text)
+
 
 # ---------- Backup pixel robot (only used if Pixeled.jpg is missing) ----------
 ROBOT = [
@@ -383,6 +401,14 @@ else:
 
 # ---------- 6) Get the AI's answer ----------
 if submitted:
+    # Funny secret answers: no AI needed
+    egg = None if submitted["files"] else EASTER_EGGS.get(clean(submitted["text"]))
+    if egg:
+        ss.chats[ss.active]["messages"].append(
+            {"role": "assistant", "text": egg, "files": []}
+        )
+        st.rerun()
+
     chosen = MODELS[model_name]
     contents = []
     for m in get_messages():
