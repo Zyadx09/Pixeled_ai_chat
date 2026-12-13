@@ -373,13 +373,15 @@ with st.sidebar:
             st.rerun()
     st.caption("Chats are kept only while this tab stays open.")
 
+    st.markdown("<br>" * 15, unsafe_allow_html=True)  # pushes admin box to the bottom
+
     st.markdown('<div class="history-label">ADMIN</div>', unsafe_allow_html=True)
     if ss.is_admin:
         st.caption("🔓 Admin mode active — unlimited messages.")
     else:
         key_input = st.text_input(
             "Admin Key", type="password", key="admin_key_input",
-            label_visibility="collapsed", placeholder="Admin key (optional)",
+            label_visibility="collapsed", placeholder="key",
         )
         if key_input:
             if key_input == st.secrets.get("ADMIN_PASSWORD"):
