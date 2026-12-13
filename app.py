@@ -5,8 +5,11 @@ from google.genai import types
 st.set_page_config(page_title="My AI Assistant", page_icon="💬")
 st.title("💬 My AI Assistant")
 
-client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
-MODEL = "gemini-3.8-flash"  # if this ever stops working, we just change this name
+client = genai.Client(
+    api_key=st.secrets["GEMINI_API_KEY"],
+    http_options=types.HttpOptions(timeout=60000),  # give up after 60 seconds
+)
+MODEL = "gemini-3.5-flash-lite"  # fastest free Gemini model
 SYSTEM = (
     "You are a helpful, friendly and smart AI assistant. "
     "Always reply in the same language the user writes in."
@@ -61,10 +64,7 @@ if prompt:
         stream = client.models.generate_content_stream(
             model=MODEL,
             contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM,
-                thinking_config=types.ThinkingConfig(thinking_level="low"),
-            ),
+            config=types.GenerateContentConfig(system_instruction=SYSTEM),
         )
         for chunk in stream:
             if chunk.text:
