@@ -35,8 +35,6 @@ STARTERS = [
 ]
 
 # ---------- Funny secret answers ----------
-# Messages are cleaned first: lowercase, no spaces/punctuation, repeated letters merged.
-# So "Chkoun nta??", "CHKON NTAAA" and "chkon nta" all become the same thing.
 EASTER_EGGS = {
     "chkonta": "li 7wak",
     "chkounta": "li 7wak",
@@ -428,22 +426,23 @@ if submitted:
             thinking_level=chosen["think"]
         )
 
-    def stream_answer():
-        stream = client.models.generate_content_stream(
-            model=chosen["id"],
-            contents=contents,
-            config=types.GenerateContentConfig(**config_args),
-        )
-        for chunk in stream:
-            if chunk.text:
-                yield chunk.text
-
     with st.chat_message("assistant", avatar=avatar_for("assistant")):
+        placeholder = st.empty()
+        placeholder.markdown("👾 _PIXELED IS THINKING A JMI..._")
+        answer = ""
         try:
-            answer = st.write_stream(stream_answer())
+            stream = client.models.generate_content_stream(
+                model=chosen["id"],
+                contents=contents,
+                config=types.GenerateContentConfig(**config_args),
+            )
+            for chunk in stream:
+                if chunk.text:
+                    answer += chunk.text
+                    placeholder.markdown(answer)
         except Exception as e:
             answer = f"Sorry, something went wrong: {e}"
-            st.error(answer)
+            placeholder.error(answer)
 
     ss.chats[ss.active]["messages"].append(
         {"role": "assistant", "text": answer, "files": []}
