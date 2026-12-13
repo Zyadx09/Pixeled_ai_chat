@@ -1,22 +1,248 @@
+import base64
+
 import streamlit as st
 from google import genai
 from google.genai import types
 
-st.set_page_config(page_title="My AI Assistant", page_icon="💬")
-st.title("💬 My AI Assistant")
+st.set_page_config(page_title="Pixeled AI", page_icon="👾")
 
 client = genai.Client(
     api_key=st.secrets["GEMINI_API_KEY"],
     http_options=types.HttpOptions(timeout=60000),  # give up after 60 seconds
 )
-MODEL = "gemini-3.5-flash-lite"  # fastest free Gemini model
+
+MODELS = {
+    "FAST 8-BIT (quickest)": {"id": "gemini-3.5-flash-lite", "think": None},
+    "PRO 16-BIT (smarter, slower)": {"id": "gemini-3.8-flash", "think": "low"},
+}
 SYSTEM = (
-    "You are a helpful, friendly and smart AI assistant. "
+    "You are Pixeled, a helpful, friendly and smart AI assistant. "
     "Always reply in the same language the user writes in."
 )
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+STARTERS = [
+    ("⚔️ CODE QUEST", "Write a Python script for a retro text RPG"),
+    ("🎨 PIXEL LORE", "Explain how pixel art dithering works"),
+    ("⚡ BRAINSTORM", "Generate 5 cyberpunk startup names"),
+    ("🛠️ FIX BUGS", "Help me understand why my code gives an error"),
+]
+
+# ---------- Pixel logo (drawn from text, no image file needed) ----------
+LOGO = [
+    ".....OO.....",
+    ".....OO.....",
+    "..OOOOOOOO..",
+    ".OPPPPPPPPO.",
+    ".OPDDPPDDPO.",
+    ".OPDDPPDDPO.",
+    ".OPPPPPPPPO.",
+    ".OPDPPPPDPO.",
+    ".OPPDDDDPPO.",
+    ".OPPPPPPPPO.",
+    "..OOOOOOOO..",
+]
+COLORS = {"O": "#f4efff", "P": "#f39cf6", "D": "#100b26"}
+
+
+def make_logo_uri():
+    rects = ""
+    for y, row in enumerate(LOGO):
+        for x, c in enumerate(row):
+            if c in COLORS:
+                rects += (
+                    f'<rect x="{x}" y="{y}" width="1" height="1" fill="{COLORS[c]}"/>'
+                )
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 11" '
+        f'shape-rendering="crispEdges">{rects}</svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+LOGO_URI = make_logo_uri()
+
+# ---------- Retro / pixel look ----------
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+:root {
+    --bg-void: #090616; --bg-dark: #100b26; --bg-panel: #171036;
+    --bg-elevated: #22174f; --indigo: #3b28ff; --indigo-glow: #5746ff;
+    --navy: #040424; --pink: #f39cf6; --pink-bright: #ffb8ff;
+    --text: #f4efff; --muted: #9b8ec9; --border: #4b399e;
+}
+
+.stApp {
+    background-color: var(--bg-void) !important;
+    background-image:
+        linear-gradient(to right, rgba(59,40,255,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(59,40,255,0.08) 1px, transparent 1px);
+    background-size: 16px 16px;
+}
+[data-testid="stHeader"] { background: transparent !important; }
+
+.stApp, .stApp p, .stApp li, .stApp label, .stApp textarea,
+.stApp button, .stApp input, .stApp h1, .stApp h2, .stApp h3, .stApp h4 {
+    font-family: 'VT323', monospace !important;
+}
+.stApp p, .stApp li, .stApp label { font-size: 1.35rem; color: var(--text) !important; }
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: var(--pink) !important; }
+[data-testid="stCaptionContainer"] { color: var(--muted) !important; }
+
+/* ----- Sidebar ----- */
+[data-testid="stSidebar"] {
+    background: var(--bg-dark) !important;
+    border-right: 4px solid var(--border);
+}
+.brand {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 14px; margin-bottom: 14px;
+    border-bottom: 3px dashed var(--border);
+}
+.brand-logo {
+    width: 48px; height: 48px; box-sizing: border-box; padding: 4px;
+    border: 3px solid var(--pink); box-shadow: 4px 4px 0 var(--navy);
+    background: var(--indigo); image-rendering: pixelated;
+}
+.brand-title {
+    font-family: 'Press Start 2P', monospace !important; font-size: 15px;
+    color: var(--pink); text-shadow: 3px 3px 0 var(--indigo);
+}
+.brand-tag { font-size: 16px; color: var(--muted); margin-top: 4px; }
+.history-label {
+    font-family: 'Press Start 2P', monospace !important; font-size: 10px;
+    color: var(--muted); margin: 18px 0 8px;
+}
+
+/* ----- Buttons ----- */
+.stButton > button, [data-testid="stDownloadButton"] > button {
+    background: var(--bg-panel) !important;
+    border: 3px solid var(--pink) !important;
+    border-radius: 0 !important;
+    box-shadow: 4px 4px 0 var(--navy);
+}
+.stButton > button p, [data-testid="stDownloadButton"] > button p {
+    color: var(--text) !important; font-size: 1.25rem !important;
+}
+.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover {
+    border-color: var(--pink-bright) !important;
+    background: var(--bg-elevated) !important;
+}
+
+.st-key-new_chat button { background: var(--indigo) !important; }
+.st-key-new_chat button:hover { background: var(--indigo-glow) !important; }
+.st-key-new_chat button p {
+    font-family: 'Press Start 2P', monospace !important;
+    font-size: 10px !important; color: #fff !important;
+}
+
+[class*="st-key-open_"] button {
+    background: var(--bg-panel) !important;
+    border: 2px solid transparent !important;
+    box-shadow: none; justify-content: flex-start;
+}
+[class*="st-key-open_"] button:hover { border-color: var(--indigo) !important; }
+[class*="st-key-open_"] button p {
+    font-size: 1.2rem !important; text-align: left; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+}
+[class*="st-key-open_"] button[kind="primary"],
+[class*="st-key-open_"] [data-testid="stBaseButton-primary"] {
+    border-color: var(--pink) !important;
+    background: var(--bg-elevated) !important;
+    box-shadow: 3px 3px 0 var(--navy);
+}
+
+[class*="st-key-del_"] button {
+    border: 2px solid var(--border) !important; box-shadow: none; padding: 0.25rem;
+}
+[class*="st-key-del_"] button:hover { border-color: #ff5c8a !important; }
+
+[class*="st-key-starter_"] button {
+    background: var(--bg-panel) !important;
+    border: 3px solid var(--border) !important;
+    justify-content: flex-start; padding: 14px; min-height: 96px;
+}
+[class*="st-key-starter_"] button:hover { border-color: var(--pink) !important; }
+[class*="st-key-starter_"] button p { text-align: left; }
+
+/* ----- Welcome screen ----- */
+.welcome { text-align: center; margin: 24px auto 14px; }
+.welcome-logo {
+    width: 88px; height: 88px; box-sizing: border-box; padding: 8px;
+    border: 4px solid var(--pink); box-shadow: 6px 6px 0 var(--indigo);
+    background: var(--indigo); image-rendering: pixelated;
+}
+.welcome-title {
+    font-family: 'Press Start 2P', monospace !important; font-size: 18px;
+    line-height: 1.6; color: var(--pink); text-shadow: 3px 3px 0 var(--indigo);
+    margin: 18px 0 8px;
+}
+.welcome-sub { font-size: 1.4rem; color: var(--muted); }
+
+/* ----- Chat bubbles ----- */
+[data-testid="stChatMessage"] {
+    background: var(--bg-panel) !important;
+    border: 3px solid var(--border);
+    border-radius: 0;
+    box-shadow: 5px 5px 0 var(--navy);
+    margin-bottom: 16px;
+}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
+    background: var(--indigo) !important;
+    border-color: var(--pink);
+}
+[data-testid="stChatMessageAvatarUser"],
+[data-testid="stChatMessageAvatarAssistant"] {
+    border-radius: 0 !important;
+    border: 3px solid var(--pink);
+    background: var(--bg-elevated) !important;
+}
+
+/* ----- Input box ----- */
+[data-testid="stBottom"] > div {
+    background: linear-gradient(to top, var(--bg-void) 70%, transparent) !important;
+}
+[data-testid="stChatInput"] {
+    background: var(--bg-dark) !important;
+    border: 4px solid var(--pink) !important;
+    border-radius: 0 !important;
+    box-shadow: 6px 6px 0 var(--indigo);
+}
+[data-testid="stChatInput"] * { border-radius: 0 !important; }
+[data-testid="stChatInput"] textarea { color: var(--text) !important; font-size: 1.4rem; }
+[data-testid="stChatInputSubmitButton"] {
+    background: var(--pink) !important; color: var(--navy) !important;
+}
+
+/* ----- Model dropdown ----- */
+[data-baseweb="select"] > div {
+    background: var(--bg-panel) !important;
+    border: 2px solid var(--indigo) !important;
+    border-radius: 0 !important;
+}
+[data-baseweb="select"] div { color: var(--pink) !important; }
+[data-baseweb="popover"] ul { background: var(--bg-panel) !important; }
+[data-baseweb="popover"] li { color: var(--text) !important; }
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+# ---------- State (chats live while this browser tab stays open) ----------
+ss = st.session_state
+ss.setdefault("chats", {})
+ss.setdefault("active", None)
+ss.setdefault("next_id", 0)
+
+if ss.active is not None and ss.active not in ss.chats:
+    ss.active = None
+
+
+def get_messages():
+    if ss.active is None:
+        return []
+    return ss.chats[ss.active]["messages"]
 
 
 def show(msg):
@@ -29,27 +255,125 @@ def show(msg):
         st.markdown(msg["text"])
 
 
-for m in st.session_state.messages:
-    with st.chat_message(m["role"]):
-        show(m)
+def avatar_for(role):
+    return "🕹️" if role == "user" else "👾"
 
+
+def export_text(msgs):
+    lines = []
+    for m in msgs:
+        who = "PLAYER" if m["role"] == "user" else "PIXELED"
+        for f in m["files"]:
+            lines.append(f"[{who} attached: {f['name']}]")
+        lines.append(f"[{who}]: {m['text']}")
+    return "\n\n".join(lines)
+
+
+# ---------- 1) Did the user send something? ----------
 prompt = st.chat_input(
     "Type a message, or attach images and files...",
     accept_file="multiple",
     file_type=["png", "jpg", "jpeg", "webp", "pdf", "txt", "csv", "md"],
 )
+pending = ss.pop("pending", None)  # a starter card was clicked
+submitted = None
+if pending:
+    submitted = {"text": pending, "files": []}
+elif prompt:
+    submitted = {
+        "text": prompt.text or "",
+        "files": [
+            {"name": f.name, "mime": f.type or "text/plain", "data": f.getvalue()}
+            for f in prompt.files
+        ],
+    }
 
-if prompt:
-    files = [
-        {"name": f.name, "mime": f.type, "data": f.getvalue()} for f in prompt.files
-    ]
-    user_msg = {"role": "user", "text": prompt.text or "", "files": files}
-    st.session_state.messages.append(user_msg)
-    with st.chat_message("user"):
-        show(user_msg)
+# ---------- 2) Save it into the current chat (create one if needed) ----------
+if submitted:
+    if ss.active is None:
+        ss.next_id += 1
+        title = " ".join(submitted["text"].split())[:26]
+        if not title and submitted["files"]:
+            title = submitted["files"][0]["name"][:26]
+        ss.chats[ss.next_id] = {"title": title or "New chat", "messages": []}
+        ss.active = ss.next_id
+    ss.chats[ss.active]["messages"].append(
+        {"role": "user", "text": submitted["text"], "files": submitted["files"]}
+    )
 
+# ---------- 3) Sidebar ----------
+with st.sidebar:
+    st.markdown(
+        f'<div class="brand"><img class="brand-logo" src="{LOGO_URI}">'
+        '<div><div class="brand-title">PIXELED</div>'
+        '<div class="brand-tag">8-BIT AI ENGINE</div></div></div>',
+        unsafe_allow_html=True,
+    )
+    if st.button("+ NEW CONVERSATION", key="new_chat", use_container_width=True):
+        ss.active = None
+        st.rerun()
+
+    st.markdown('<div class="history-label">SAVED LOGS</div>', unsafe_allow_html=True)
+    for cid in reversed(list(ss.chats)):
+        chat = ss.chats[cid]
+        is_active = cid == ss.active
+        c1, c2 = st.columns([5, 1])
+        if c1.button(
+            ("▶ " if is_active else "▸ ") + chat["title"],
+            key=f"open_{cid}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            ss.active = cid
+            st.rerun()
+        if c2.button("✕", key=f"del_{cid}", use_container_width=True):
+            del ss.chats[cid]
+            if ss.active == cid:
+                ss.active = None
+            st.rerun()
+    st.caption("Chats are kept only while this tab stays open.")
+
+# ---------- 4) Top bar ----------
+msgs = get_messages()
+top_a, top_b = st.columns([3, 2])
+with top_a:
+    model_name = st.selectbox("Model", list(MODELS), label_visibility="collapsed")
+with top_b:
+    st.download_button(
+        "EXPORT .TXT",
+        data=export_text(msgs),
+        file_name="pixeled-chat-log.txt",
+        mime="text/plain",
+        disabled=not msgs,
+        use_container_width=True,
+    )
+
+# ---------- 5) Show the conversation (or the welcome screen) ----------
+if not msgs:
+    st.markdown(
+        f'<div class="welcome"><img class="welcome-logo" src="{LOGO_URI}">'
+        '<div class="welcome-title">WELCOME TO PIXELED</div>'
+        '<div class="welcome-sub">Your 8-bit purple AI companion is booted and ready. '
+        "Pick a quest, or type below. Press + to send a picture or file.</div></div>",
+        unsafe_allow_html=True,
+    )
+    cols = st.columns(2)
+    for i, (title, text) in enumerate(STARTERS):
+        if cols[i % 2].button(
+            f"{title} — {text}", key=f"starter_{i}", use_container_width=True
+        ):
+            ss.pending = text
+            st.rerun()
+else:
+    for m in msgs:
+        with st.chat_message(m["role"], avatar=avatar_for(m["role"])):
+            show(m)
+
+# ---------- 6) Get the AI's answer ----------
+if submitted:
+    chosen = MODELS[model_name]
     contents = []
-    for m in st.session_state.messages:
+    for m in get_messages():
         parts = [
             types.Part.from_bytes(data=f["data"], mime_type=f["mime"])
             for f in m["files"]
@@ -60,21 +384,30 @@ if prompt:
             role = "user" if m["role"] == "user" else "model"
             contents.append(types.Content(role=role, parts=parts))
 
+    config_args = {"system_instruction": SYSTEM}
+    if chosen["think"]:
+        config_args["thinking_config"] = types.ThinkingConfig(
+            thinking_level=chosen["think"]
+        )
+
     def stream_answer():
         stream = client.models.generate_content_stream(
-            model=MODEL,
+            model=chosen["id"],
             contents=contents,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM),
+            config=types.GenerateContentConfig(**config_args),
         )
         for chunk in stream:
             if chunk.text:
                 yield chunk.text
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=avatar_for("assistant")):
         try:
             answer = st.write_stream(stream_answer())
         except Exception as e:
             answer = f"Sorry, something went wrong: {e}"
             st.error(answer)
 
-    st.session_state.messages.append({"role": "assistant", "text": answer, "files": []})
+    ss.chats[ss.active]["messages"].append(
+        {"role": "assistant", "text": answer, "files": []}
+    )
+    st.rerun()
