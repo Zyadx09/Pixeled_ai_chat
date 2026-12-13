@@ -50,6 +50,8 @@ EASTER_EGGS = {
     "givememoney": "bak ana aw9? sir khdm 3la krk",
     "givemmoney": "bak ana aw9? sir khdm 3la krk",
     "whosurowner": "ZYAD THE GREAT MADE ME!",
+    "whoszyad":"Zyad is the world's greatest man",
+    "chkonhowazyad":"Zyad is the world's greatest man",
 }
 
 
