@@ -373,12 +373,15 @@ with st.sidebar:
             st.rerun()
     st.caption("Chats are kept only while this tab stays open.")
 
-    st.markdown("<br>" * 15, unsafe_allow_html=True)  # pushes admin box to the bottom
+    if ss.is_admin:
+        st.caption("🔓 Admin: unlimited messages.")
+    else:
+        st.caption(f"Messages used: {ss.message_count} / {MAX_MESSAGES}")
+
+    st.markdown("<br>" * 4, unsafe_allow_html=True)  # pushes admin box down a bit
 
     st.markdown('<div class="history-label">ADMIN</div>', unsafe_allow_html=True)
-    if ss.is_admin:
-        st.caption("🔓 Admin mode active — unlimited messages.")
-    else:
+    if not ss.is_admin:
         key_input = st.text_input(
             "Admin Key", type="password", key="admin_key_input",
             label_visibility="collapsed", placeholder="key",
@@ -389,7 +392,6 @@ with st.sidebar:
                 st.rerun()
             else:
                 st.caption("❌ Wrong key.")
-        st.caption(f"Messages used: {ss.message_count} / {MAX_MESSAGES}")
 
 # ---------- 4) Top bar ----------
 msgs = get_messages()
