@@ -378,7 +378,7 @@ with st.sidebar:
     else:
         st.caption(f"Messages used: {ss.message_count} / {MAX_MESSAGES}")
 
-    st.markdown("<br>" * 4, unsafe_allow_html=True)  # pushes admin box down a bit
+    st.markdown("<br>" * 13, unsafe_allow_html=True)  # pushes admin box down a bit
 
     st.markdown('<div class="history-label">ADMIN</div>', unsafe_allow_html=True)
     if not ss.is_admin:
