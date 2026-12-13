@@ -60,6 +60,7 @@ EASTER_EGGS = {
     "youarestupid":"hia mok",
     "malkmkelkh":"hia mok",
     "urstupid":"hia mok",
+    "whomadeu":"ZYAD THE GREAT MADE ME!",
 
 }
 
