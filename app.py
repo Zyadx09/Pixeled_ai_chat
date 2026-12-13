@@ -23,6 +23,7 @@ MODELS = {
     "FAST 8-BIT (quickest)": {"id": "gemini-3.5-flash-lite", "think": None},
     "PRO 16-BIT (smarter, slower)": {"id": "gemini-3.8-flash", "think": "low"},
 }
+PRO_KEY = "PRO 16-BIT (smarter, slower)"
 SYSTEM = (
     "You are Pixeled, a helpful, friendly and smart AI assistant. "
     "Always reply in the same language the user writes in."
@@ -197,6 +198,23 @@ CSS = """
 [class*="st-key-starter_"] button:hover { border-color: var(--pink) !important; }
 [class*="st-key-starter_"] button p { text-align: left; }
 
+/* ----- Regenerate / refine bar ----- */
+[class*="st-key-regen_"] button, [class*="st-key-shorter_"] button,
+[class*="st-key-longer_"] button, [class*="st-key-smarter_"] button {
+    background: var(--bg-elevated) !important;
+    border: 2px solid var(--border) !important;
+    box-shadow: 2px 2px 0 var(--navy);
+    padding: 0.2rem 0.4rem;
+}
+[class*="st-key-regen_"] button p, [class*="st-key-shorter_"] button p,
+[class*="st-key-longer_"] button p, [class*="st-key-smarter_"] button p {
+    font-size: 1rem !important;
+}
+[class*="st-key-regen_"] button:hover, [class*="st-key-shorter_"] button:hover,
+[class*="st-key-longer_"] button:hover, [class*="st-key-smarter_"] button:hover {
+    border-color: var(--pink) !important;
+}
+
 /* ----- Welcome screen ----- */
 .welcome { text-align: center; margin: 24px auto 14px; }
 .welcome-logo {
@@ -266,6 +284,7 @@ ss.setdefault("active", None)
 ss.setdefault("next_id", 0)
 ss.setdefault("is_admin", False)
 ss.setdefault("message_count", 0)
+ss.setdefault("redo_action", None)
 
 if ss.active is not None and ss.active not in ss.chats:
     ss.active = None
@@ -301,6 +320,57 @@ def export_text(msgs):
             lines.append(f"[{who} attached: {f['name']}]")
         lines.append(f"[{who}]: {m['text']}")
     return "\n\n".join(lines)
+
+
+def run_ai(model_name, extra_instruction=None):
+    """Streams an answer from Gemini using the current chat history, then
+    appends it as a new assistant message. extra_instruction, if given,
+    is appended to the system prompt just for this one call (used by
+    SHORTER / LONGER / SMARTER)."""
+    chosen = MODELS[model_name]
+    contents = []
+    for m in get_messages():
+        parts = [
+            types.Part.from_bytes(data=f["data"], mime_type=f["mime"])
+            for f in m["files"]
+        ]
+        if m["text"]:
+            parts.append(types.Part.from_text(text=m["text"]))
+        if parts:
+            role = "user" if m["role"] == "user" else "model"
+            contents.append(types.Content(role=role, parts=parts))
+
+    system = SYSTEM
+    if extra_instruction:
+        system += " " + extra_instruction
+
+    config_args = {"system_instruction": system}
+    if chosen["think"]:
+        config_args["thinking_config"] = types.ThinkingConfig(
+            thinking_level=chosen["think"]
+        )
+
+    with st.chat_message("assistant", avatar=avatar_for("assistant")):
+        placeholder = st.empty()
+        placeholder.markdown("👾 _PIXELED IS THINKING A JMI..._")
+        answer = ""
+        try:
+            stream = client.models.generate_content_stream(
+                model=chosen["id"],
+                contents=contents,
+                config=types.GenerateContentConfig(**config_args),
+            )
+            for chunk in stream:
+                if chunk.text:
+                    answer += chunk.text
+                    placeholder.markdown(answer)
+        except Exception as e:
+            answer = "👾 Att a jmi, had Pixeled khassah lmi7waya..."
+            placeholder.error(answer)
+
+    ss.chats[ss.active]["messages"].append(
+        {"role": "assistant", "text": answer, "files": []}
+    )
 
 
 # ---------- 1) Did the user send something? ----------
@@ -378,7 +448,7 @@ with st.sidebar:
     else:
         st.caption(f"Messages used: {ss.message_count} / {MAX_MESSAGES}")
 
-        st.markdown("<br>" * 12, unsafe_allow_html=True)  # pushes admin box down a bit
+    st.markdown("<br>" * 10, unsafe_allow_html=True)  # pushes admin box down a bit
 
     st.markdown('<div class="history-label">ADMIN</div>', unsafe_allow_html=True)
     if not ss.is_admin:
@@ -430,6 +500,25 @@ else:
         with st.chat_message(m["role"], avatar=avatar_for(m["role"])):
             show(m)
 
+    # Regenerate / refine bar, shown only under the last message if it's the AI's
+    last_is_assistant = (
+        not submitted and msgs and msgs[-1]["role"] == "assistant"
+    )
+    if last_is_assistant:
+        r1, r2, r3, r4 = st.columns(4)
+        if r1.button("🔄 REGEN", key="regen_btn", use_container_width=True):
+            ss.redo_action = "regen"
+            st.rerun()
+        if r2.button("✂️ SHORTER", key="shorter_btn", use_container_width=True):
+            ss.redo_action = "shorter"
+            st.rerun()
+        if r3.button("📏 LONGER", key="longer_btn", use_container_width=True):
+            ss.redo_action = "longer"
+            st.rerun()
+        if r4.button("🧠 SMARTER", key="smarter_btn", use_container_width=True):
+            ss.redo_action = "smarter"
+            st.rerun()
+
 if limit_reached:
     st.warning("👾 You've reached the 50-message limit for this session. Refresh the page to start a new one.")
 
@@ -443,44 +532,26 @@ if submitted:
         )
         st.rerun()
 
-    chosen = MODELS[model_name]
-    contents = []
-    for m in get_messages():
-        parts = [
-            types.Part.from_bytes(data=f["data"], mime_type=f["mime"])
-            for f in m["files"]
-        ]
-        if m["text"]:
-            parts.append(types.Part.from_text(text=m["text"]))
-        if parts:
-            role = "user" if m["role"] == "user" else "model"
-            contents.append(types.Content(role=role, parts=parts))
+    run_ai(model_name)
+    st.rerun()
 
-    config_args = {"system_instruction": SYSTEM}
-    if chosen["think"]:
-        config_args["thinking_config"] = types.ThinkingConfig(
-            thinking_level=chosen["think"]
-        )
+elif ss.redo_action and ss.active is not None and get_messages():
+    action = ss.redo_action
+    ss.redo_action = None
 
-    with st.chat_message("assistant", avatar=avatar_for("assistant")):
-        placeholder = st.empty()
-        placeholder.markdown("👾 _PIXELED IS THINKING A JMI..._")
-        answer = ""
-        try:
-            stream = client.models.generate_content_stream(
-                model=chosen["id"],
-                contents=contents,
-                config=types.GenerateContentConfig(**config_args),
-            )
-            for chunk in stream:
-                if chunk.text:
-                    answer += chunk.text
-                    placeholder.markdown(answer)
-        except Exception as e:
-            answer = "👾 Att a jmi, had Pixeled khassah lmi7waya..."
-            placeholder.error(answer)
+    # Remove the last AI answer so run_ai() regenerates fresh from the history before it
+    if get_messages()[-1]["role"] == "assistant":
+        ss.chats[ss.active]["messages"].pop()
 
-    ss.chats[ss.active]["messages"].append(
-        {"role": "assistant", "text": answer, "files": []}
-    )
+    use_model = model_name
+    extra = None
+    if action == "shorter":
+        extra = "For this reply only, keep the answer much shorter and more concise than usual."
+    elif action == "longer":
+        extra = "For this reply only, give a longer, more detailed and thorough answer than usual."
+    elif action == "smarter":
+        use_model = PRO_KEY
+        extra = "For this reply only, think more carefully and give your smartest, most thorough answer."
+
+    run_ai(use_model, extra_instruction=extra)
     st.rerun()
