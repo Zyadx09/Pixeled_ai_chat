@@ -43,6 +43,7 @@ EASTER_EGGS = {
     "شكونتا": "li 7wak",
     "givememoney": "bak ana aw9? sir khdm 3la krk",
     "givemmoney": "bak ana aw9? sir khdm 3la krk",
+    "whosurowner": "ZYAD THE GREAT IS MY OWNER!",
 }
 
 
