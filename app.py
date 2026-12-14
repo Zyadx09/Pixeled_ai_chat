@@ -175,19 +175,16 @@ CSS = """
 }
 
 /* ----- Buttons ----- */
-.stButton > button, [data-testid="stDownloadButton"] > button,
-[data-testid="stLinkButton"] > a {
+.stButton > button, [data-testid="stDownloadButton"] > button {
     background: var(--bg-panel) !important;
     border: 3px solid var(--pink) !important;
     border-radius: 0 !important;
     box-shadow: 4px 4px 0 var(--navy);
 }
-.stButton > button p, [data-testid="stDownloadButton"] > button p,
-[data-testid="stLinkButton"] > a p {
+.stButton > button p, [data-testid="stDownloadButton"] > button p {
     color: var(--text) !important; font-size: 1.25rem !important;
 }
-.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover,
-[data-testid="stLinkButton"] > a:hover {
+.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover {
     border-color: var(--pink-bright) !important;
     background: var(--bg-elevated) !important;
 }
@@ -372,15 +369,19 @@ if not logged_in:
 
     g1, g2 = st.columns(2)
     with g1:
-        google_url = sb.auth.sign_in_with_oauth(
-            {"provider": "google", "options": {"redirect_to": APP_URL}}
-        ).url
-        st.link_button("🌐 CONTINUE WITH GOOGLE", google_url, use_container_width=True)
+        if st.button("🌐 CONTINUE WITH GOOGLE", key="google_btn", use_container_width=True):
+            url = sb.auth.sign_in_with_oauth(
+                {"provider": "google", "options": {"redirect_to": APP_URL}}
+            ).url
+            st.markdown(f'<meta http-equiv="refresh" content="0;url={url}">', unsafe_allow_html=True)
+            st.stop()
     with g2:
-        discord_url = sb.auth.sign_in_with_oauth(
-            {"provider": "discord", "options": {"redirect_to": APP_URL}}
-        ).url
-        st.link_button("🎮 CONTINUE WITH DISCORD", discord_url, use_container_width=True)
+        if st.button("🎮 CONTINUE WITH DISCORD", key="discord_btn", use_container_width=True):
+            url = sb.auth.sign_in_with_oauth(
+                {"provider": "discord", "options": {"redirect_to": APP_URL}}
+            ).url
+            st.markdown(f'<meta http-equiv="refresh" content="0;url={url}">', unsafe_allow_html=True)
+            st.stop()
 
     if st.button("👤 CONTINUE AS GUEST", key="guest_btn", use_container_width=True):
         ss.guest = True
