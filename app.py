@@ -61,6 +61,9 @@ EASTER_EGGS = {
     "malkmkelkh":"hia mok",
     "urstupid":"hia mok",
     "whomadeu":"ZYAD THE GREAT MADE ME!",
+    "wachadam97ba":"wyh adam howa akbar 97ba, fin ma ntla9a bih ygolia 7wini",
+    "chkonakbar97ba":"dak adam ajmi howa akbar 97ba",
+
 }
 
 
