@@ -312,6 +312,7 @@ ss.setdefault("message_count", 0)
 ss.setdefault("redo_action", None)
 ss.setdefault("user", None)
 ss.setdefault("guest", False)
+ss.setdefault("chats_loaded", False)
 
 if ss.active is not None and ss.active not in ss.chats:
     ss.active = None
@@ -380,6 +381,107 @@ if not logged_in:
         st.rerun()
 
     st.stop()
+
+
+# ---------- Saved-chat storage (logged-in users only; guests stay session-only) ----------
+def serialize_messages(msgs):
+    out = []
+    for m in msgs:
+        out.append({
+            "role": m["role"],
+            "text": m["text"],
+            "files": [
+                {
+                    "name": f["name"],
+                    "mime": f["mime"],
+                    "data_b64": base64.b64encode(f["data"]).decode(),
+                }
+                for f in m["files"]
+            ],
+        })
+    return out
+
+
+def deserialize_messages(msgs):
+    out = []
+    for m in msgs:
+        out.append({
+            "role": m["role"],
+            "text": m["text"],
+            "files": [
+                {
+                    "name": f["name"],
+                    "mime": f["mime"],
+                    "data": base64.b64decode(f["data_b64"]),
+                }
+                for f in m.get("files", [])
+            ],
+        })
+    return out
+
+
+def load_user_chats():
+    try:
+        rows = (
+            sb.table("chats")
+            .select("*")
+            .eq("user_id", ss.user.id)
+            .order("created_at")
+            .execute()
+            .data
+        )
+    except Exception:
+        return {}
+    chats = {}
+    for r in rows:
+        chats[r["id"]] = {
+            "title": r["title"] or "New chat",
+            "messages": deserialize_messages(r["messages"] or []),
+        }
+    return chats
+
+
+def new_chat_entry(title):
+    if ss.user is not None:
+        try:
+            row = (
+                sb.table("chats")
+                .insert({"user_id": ss.user.id, "title": title, "messages": []})
+                .execute()
+            )
+            new_id = row.data[0]["id"]
+        except Exception:
+            ss.next_id += 1
+            new_id = ss.next_id
+    else:
+        ss.next_id += 1
+        new_id = ss.next_id
+    ss.chats[new_id] = {"title": title, "messages": []}
+    return new_id
+
+
+def save_active_chat():
+    if ss.user is not None and ss.active is not None:
+        try:
+            sb.table("chats").update(
+                {"messages": serialize_messages(ss.chats[ss.active]["messages"])}
+            ).eq("id", ss.active).execute()
+        except Exception:
+            pass
+
+
+def delete_chat_entry(cid):
+    if ss.user is not None:
+        try:
+            sb.table("chats").delete().eq("id", cid).execute()
+        except Exception:
+            pass
+    del ss.chats[cid]
+
+
+if ss.user is not None and not ss.chats_loaded:
+    ss.chats = load_user_chats()
+    ss.chats_loaded = True
 
 
 def get_messages():
@@ -463,6 +565,7 @@ def run_ai(model_name, extra_instruction=None):
     ss.chats[ss.active]["messages"].append(
         {"role": "assistant", "text": answer, "files": []}
     )
+    save_active_chat()
 
 
 # ---------- 1) Did the user send something? ----------
@@ -492,16 +595,15 @@ elif prompt:
 # ---------- 2) Save it into the current chat (create one if needed) ----------
 if submitted:
     if ss.active is None:
-        ss.next_id += 1
         title = " ".join(submitted["text"].split())[:26]
         if not title and submitted["files"]:
             title = submitted["files"][0]["name"][:26]
-        ss.chats[ss.next_id] = {"title": title or "New chat", "messages": []}
-        ss.active = ss.next_id
+        ss.active = new_chat_entry(title or "New chat")
     ss.chats[ss.active]["messages"].append(
         {"role": "user", "text": submitted["text"], "files": submitted["files"]}
     )
     ss.message_count += 1
+    save_active_chat()
 
 # ---------- 3) Sidebar ----------
 with st.sidebar:
@@ -525,6 +627,7 @@ with st.sidebar:
         ss.guest = False
         ss.chats = {}
         ss.active = None
+        ss.chats_loaded = False
         st.rerun()
 
     if st.button("+ NEW CONVERSATION", key="new_chat", use_container_width=True):
@@ -545,11 +648,15 @@ with st.sidebar:
             ss.active = cid
             st.rerun()
         if c2.button("✕", key=f"del_{cid}", use_container_width=True):
-            del ss.chats[cid]
+            delete_chat_entry(cid)
             if ss.active == cid:
                 ss.active = None
             st.rerun()
-    st.caption("Chats are kept only while this tab stays open.")
+
+    if ss.user is not None:
+        st.caption("Chats are saved to your account.")
+    else:
+        st.caption("Guest chats are kept only while this tab stays open.")
 
     if ss.is_admin:
         st.caption("🔓 Admin: unlimited messages.")
@@ -638,6 +745,7 @@ if submitted:
         ss.chats[ss.active]["messages"].append(
             {"role": "assistant", "text": egg, "files": []}
         )
+        save_active_chat()
         st.rerun()
 
     run_ai(model_name)
