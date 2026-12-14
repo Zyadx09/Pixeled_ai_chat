@@ -44,9 +44,6 @@ STARTERS = [
 EASTER_EGGS = {
     "chkonta": "li 7wak",
     "chkounta": "li 7wak",
-    "shkonta": "li 7wak",
-    "shkounta": "li 7wak",
-    "شكونتا": "li 7wak",
     "givememoney": "bak ana aw9? sir khdm 3la krk",
     "givemmoney": "bak ana aw9? sir khdm 3la krk",
     "whosurowner": "ZYAD THE GREAT MADE ME!",
