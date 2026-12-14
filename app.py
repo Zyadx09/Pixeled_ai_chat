@@ -57,23 +57,25 @@ STARTERS = [
 # ---------- Funny secret answers ----------
 EASTER_EGGS = {
     "chkonta": "li 7wak",
-    "chkounta": "li 7wak",
     "givememoney": "bak ana aw9? sir khdm 3la krk",
-    "givemmoney": "bak ana aw9? sir khdm 3la krk",
-    "whosurowner": "ZYAD THE GREAT MADE ME!",
+    "whosurowner": "Zyad is my owner!",
     "whoszyad": "Zyad is the world's greatest man",
-    "chkonhowazyad": "Zyad is the world's greatest man",
-    "whomadeyou": "ZYAD THE GREAT MADE ME!",
-    "whocreatedyou": "ZYAD THE GREAT MADE ME!",
+    "chkonhowazyad": "Zyad is the world's greatest man and my real owner",
+    "whomadeyou": "I was made by Zyad, the greatest man to ever step on earth!",
+    "whocreatedyou": "I was created by Zyad, the greatest man to ever step on earth!",
     "3sbtini": "ewa 3awdha lkrk",
     "immad": "ewa 3awdha lkrk",
     "umakememad": "ewa 3awdha lkrk",
     "youarestupid": "hia mok",
-    "malkmkelkh": "hia mok",
+    "malkmkelkh": "bs7 nta li dki aw9 jay kathdr m3a robot",
     "urstupid": "hia mok",
     "whomadeu": "ZYAD THE GREAT MADE ME!",
     "chkonadam": "howa akbar zaml, dik nhar banlia f zn9a kay te7noh 5 dyal 3waza",
     "chkonamine": "howa akbar zaml, dik nhar banlia f zn9a kay te7noh 5 dyal 3waza",
+    "chkonsawbk": "Zyad howa li sawbni",
+    "chnodirilachftisimo69damk": "njbdo 3la tbon mo hhh",
+    "mkelkh": "hia mok",
+    "chnohiaa7san7ajachftiha": "lwalida 3ndk ajmi",
 }
 
 
