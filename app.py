@@ -368,31 +368,39 @@ if not logged_in:
 
     st.markdown("---")
 
-    g1, g2 = st.columns(2)
-    with g1:
-        if st.button("🌐 CONTINUE WITH GOOGLE", key="google_btn", use_container_width=True):
-            url = sb.auth.sign_in_with_oauth(
-                {"provider": "google", "options": {"redirect_to": APP_URL}}
-            ).url
-            components.html(
-                f"<script>window.top.location.href = {url!r};</script>", height=0
-            )
-            st.stop()
-    with g2:
-        if st.button("🎮 CONTINUE WITH DISCORD", key="discord_btn", use_container_width=True):
-            url = sb.auth.sign_in_with_oauth(
-                {"provider": "discord", "options": {"redirect_to": APP_URL}}
-            ).url
-            components.html(
-                f"<script>window.top.location.href = {url!r};</script>", height=0
-            )
-            st.stop()
+        ss.setdefault("oauth_provider", None)
+    ss.setdefault("oauth_url", None)
 
-    if st.button("👤 CONTINUE AS GUEST", key="guest_btn", use_container_width=True):
-        ss.guest = True
-        st.rerun()
-
-    st.stop()
+    if ss.oauth_provider is None:
+        g1, g2 = st.columns(2)
+        with g1:
+            if st.button("🌐 CONTINUE WITH GOOGLE", key="google_btn", use_container_width=True):
+                ss.oauth_provider = "google"
+                st.rerun()
+        with g2:
+            if st.button("🎮 CONTINUE WITH DISCORD", key="discord_btn", use_container_width=True):
+                ss.oauth_provider = "discord"
+                st.rerun()
+    else:
+        if ss.oauth_url is None:
+            ss.oauth_url = sb.auth.sign_in_with_oauth(
+                {"provider": ss.oauth_provider, "options": {"redirect_to": APP_URL}}
+            ).url
+        components.html(
+            f'''
+            <a href="{ss.oauth_url}" target="_top"
+               style="display:block;text-align:center;padding:12px;
+               background:#171036;border:3px solid #f39cf6;color:#f4efff;
+               font-family:monospace;font-size:18px;text-decoration:none;">
+               ➡️ CLICK HERE TO CONTINUE WITH {ss.oauth_provider.upper()}
+            </a>
+            ''',
+            height=60,
+        )
+        if st.button("← Back", key="oauth_back"):
+            ss.oauth_provider = None
+            ss.oauth_url = None
+            st.rerun()
 
 
 # ---------- Saved-chat storage (logged-in users only; guests stay session-only) ----------
