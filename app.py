@@ -16,6 +16,11 @@ st.set_page_config(
     page_icon=str(LOGO_FILE) if LOGO_FILE.exists() else "👾",
 )
 
+st.markdown(
+    '<meta name="google-site-verification" content="qbAUiaMmbEvqkbUaoTGMtHSCFWEgbdYDTRgVFmpqQ0s" />',
+    unsafe_allow_html=True,
+)
+
 client = genai.Client(
     api_key=st.secrets["GEMINI_API_KEY"],
     http_options=types.HttpOptions(timeout=60000),  # give up after 60 seconds
