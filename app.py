@@ -21,11 +21,17 @@ client = genai.Client(
     http_options=types.HttpOptions(timeout=60000),  # give up after 60 seconds
 )
 
-sb = create_client(
-    st.secrets["SUPABASE_URL"],
-    st.secrets["SUPABASE_KEY"],
-    options=ClientOptions(flow_type="pkce"),
-)
+
+@st.cache_resource
+def get_supabase_client():
+    return create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"],
+        options=ClientOptions(flow_type="pkce"),
+    )
+
+
+sb = get_supabase_client()
 
 MODELS = {
     "FAST 8-BIT (quickest)": {"id": "gemini-3.5-flash-lite", "think": None},
@@ -369,12 +375,12 @@ if not logged_in:
         google_url = sb.auth.sign_in_with_oauth(
             {"provider": "google", "options": {"redirect_to": APP_URL}}
         ).url
-        st.link_button("🟦 CONTINUE WITH GOOGLE", google_url, use_container_width=True)
+        st.link_button("🌐 CONTINUE WITH GOOGLE", google_url, use_container_width=True)
     with g2:
         discord_url = sb.auth.sign_in_with_oauth(
             {"provider": "discord", "options": {"redirect_to": APP_URL}}
         ).url
-        st.link_button("🟪 CONTINUE WITH DISCORD", discord_url, use_container_width=True)
+        st.link_button("🎮 CONTINUE WITH DISCORD", discord_url, use_container_width=True)
 
     if st.button("👤 CONTINUE AS GUEST", key="guest_btn", use_container_width=True):
         ss.guest = True
