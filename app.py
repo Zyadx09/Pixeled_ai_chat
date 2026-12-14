@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 from supabase import create_client, ClientOptions
@@ -373,14 +374,18 @@ if not logged_in:
             url = sb.auth.sign_in_with_oauth(
                 {"provider": "google", "options": {"redirect_to": APP_URL}}
             ).url
-            st.markdown(f'<meta http-equiv="refresh" content="0;url={url}">', unsafe_allow_html=True)
+            components.html(
+                f"<script>window.top.location.href = {url!r};</script>", height=0
+            )
             st.stop()
     with g2:
         if st.button("🎮 CONTINUE WITH DISCORD", key="discord_btn", use_container_width=True):
             url = sb.auth.sign_in_with_oauth(
                 {"provider": "discord", "options": {"redirect_to": APP_URL}}
             ).url
-            st.markdown(f'<meta http-equiv="refresh" content="0;url={url}">', unsafe_allow_html=True)
+            components.html(
+                f"<script>window.top.location.href = {url!r};</script>", height=0
+            )
             st.stop()
 
     if st.button("👤 CONTINUE AS GUEST", key="guest_btn", use_container_width=True):
