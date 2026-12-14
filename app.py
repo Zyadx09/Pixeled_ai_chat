@@ -317,6 +317,8 @@ ss.setdefault("redo_action", None)
 ss.setdefault("user", None)
 ss.setdefault("guest", False)
 ss.setdefault("chats_loaded", False)
+ss.setdefault("oauth_provider", None)
+ss.setdefault("oauth_url", None)
 
 if ss.active is not None and ss.active not in ss.chats:
     ss.active = None
@@ -368,9 +370,6 @@ if not logged_in:
 
     st.markdown("---")
 
-        ss.setdefault("oauth_provider", None)
-    ss.setdefault("oauth_url", None)
-
     if ss.oauth_provider is None:
         g1, g2 = st.columns(2)
         with g1:
@@ -401,6 +400,12 @@ if not logged_in:
             ss.oauth_provider = None
             ss.oauth_url = None
             st.rerun()
+
+    if st.button("👤 CONTINUE AS GUEST", key="guest_btn", use_container_width=True):
+        ss.guest = True
+        st.rerun()
+
+    st.stop()
 
 
 # ---------- Saved-chat storage (logged-in users only; guests stay session-only) ----------
