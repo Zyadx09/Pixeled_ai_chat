@@ -5,9 +5,11 @@ from pathlib import Path
 import streamlit as st
 from google import genai
 from google.genai import types
+from supabase import create_client, ClientOptions
 
 LOGO_FILE = Path(__file__).parent / "Pixeled.jpg"
 MAX_MESSAGES = 50
+APP_URL = "https://pixeledai.streamlit.app"  # must match your live app's exact link
 
 st.set_page_config(
     page_title="Pixeled AI",
@@ -17,6 +19,12 @@ st.set_page_config(
 client = genai.Client(
     api_key=st.secrets["GEMINI_API_KEY"],
     http_options=types.HttpOptions(timeout=60000),  # give up after 60 seconds
+)
+
+sb = create_client(
+    st.secrets["SUPABASE_URL"],
+    st.secrets["SUPABASE_KEY"],
+    options=ClientOptions(flow_type="pkce"),
 )
 
 MODELS = {
@@ -47,19 +55,19 @@ EASTER_EGGS = {
     "givememoney": "bak ana aw9? sir khdm 3la krk",
     "givemmoney": "bak ana aw9? sir khdm 3la krk",
     "whosurowner": "ZYAD THE GREAT MADE ME!",
-    "whoszyad":"Zyad is the world's greatest man",
-    "chkonhowazyad":"Zyad is the world's greatest man",
-    "whomadeyou":"ZYAD THE GREAT MADE ME!",
-    "whocreatedyou":"ZYAD THE GREAT MADE ME!",
-    "3sbtini":"ewa 3awdha lkrk",
-    "immad":"ewa 3awdha lkrk",
-    "umakememad":"ewa 3awdha lkrk",
-    "youarestupid":"hia mok",
-    "malkmkelkh":"hia mok",
-    "urstupid":"hia mok",
-    "whomadeu":"ZYAD THE GREAT MADE ME!",
-    
-    
+    "whoszyad": "Zyad is the world's greatest man",
+    "chkonhowazyad": "Zyad is the world's greatest man",
+    "whomadeyou": "ZYAD THE GREAT MADE ME!",
+    "whocreatedyou": "ZYAD THE GREAT MADE ME!",
+    "3sbtini": "ewa 3awdha lkrk",
+    "immad": "ewa 3awdha lkrk",
+    "umakememad": "ewa 3awdha lkrk",
+    "youarestupid": "hia mok",
+    "malkmkelkh": "hia mok",
+    "urstupid": "hia mok",
+    "whomadeu": "ZYAD THE GREAT MADE ME!",
+    "chkonadam": "howa akbar zaml, dik nhar banlia f zn9a kay te7noh 5 dyal 3waza",
+    "chkonamine": "howa akbar zaml, dik nhar banlia f zn9a kay te7noh 5 dyal 3waza",
 }
 
 
@@ -161,16 +169,19 @@ CSS = """
 }
 
 /* ----- Buttons ----- */
-.stButton > button, [data-testid="stDownloadButton"] > button {
+.stButton > button, [data-testid="stDownloadButton"] > button,
+[data-testid="stLinkButton"] > a {
     background: var(--bg-panel) !important;
     border: 3px solid var(--pink) !important;
     border-radius: 0 !important;
     box-shadow: 4px 4px 0 var(--navy);
 }
-.stButton > button p, [data-testid="stDownloadButton"] > button p {
+.stButton > button p, [data-testid="stDownloadButton"] > button p,
+[data-testid="stLinkButton"] > a p {
     color: var(--text) !important; font-size: 1.25rem !important;
 }
-.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover {
+.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover,
+[data-testid="stLinkButton"] > a:hover {
     border-color: var(--pink-bright) !important;
     background: var(--bg-elevated) !important;
 }
@@ -229,7 +240,7 @@ CSS = """
     border-color: var(--pink) !important;
 }
 
-/* ----- Welcome screen ----- */
+/* ----- Welcome / login screen ----- */
 .welcome { text-align: center; margin: 24px auto 14px; }
 .welcome-logo {
     width: 110px; height: 110px; object-fit: cover;
@@ -291,7 +302,7 @@ CSS = """
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
-# ---------- State (chats live while this browser tab stays open) ----------
+# ---------- State ----------
 ss = st.session_state
 ss.setdefault("chats", {})
 ss.setdefault("active", None)
@@ -299,9 +310,76 @@ ss.setdefault("next_id", 0)
 ss.setdefault("is_admin", False)
 ss.setdefault("message_count", 0)
 ss.setdefault("redo_action", None)
+ss.setdefault("user", None)
+ss.setdefault("guest", False)
 
 if ss.active is not None and ss.active not in ss.chats:
     ss.active = None
+
+# ---------- Auth: catch the redirect back from Google/Discord ----------
+qp = st.query_params
+if "code" in qp and ss.user is None:
+    try:
+        res = sb.auth.exchange_code_for_session({"auth_code": qp["code"]})
+        ss.user = res.user
+    except Exception:
+        pass
+    st.query_params.clear()
+    st.rerun()
+
+logged_in = ss.user is not None or ss.guest
+
+# ---------- Login / signup / guest screen ----------
+if not logged_in:
+    st.markdown(
+        f'<div class="welcome"><img class="welcome-logo" src="{LOGO_URI}">'
+        '<div class="welcome-title">PIXELED</div>'
+        '<div class="welcome-sub">Log in, sign up, or jump in as a guest.</div></div>',
+        unsafe_allow_html=True,
+    )
+
+    tab1, tab2 = st.tabs(["LOG IN", "SIGN UP"])
+    with tab1:
+        li_email = st.text_input("Email", key="li_email")
+        li_pass = st.text_input("Password", type="password", key="li_pass")
+        if st.button("LOG IN", key="li_btn", use_container_width=True):
+            try:
+                res = sb.auth.sign_in_with_password(
+                    {"email": li_email, "password": li_pass}
+                )
+                ss.user = res.user
+                st.rerun()
+            except Exception:
+                st.error("👾 Wrong email or password.")
+    with tab2:
+        su_email = st.text_input("Email", key="su_email")
+        su_pass = st.text_input("Password (6+ characters)", type="password", key="su_pass")
+        if st.button("SIGN UP", key="su_btn", use_container_width=True):
+            try:
+                sb.auth.sign_up({"email": su_email, "password": su_pass})
+                st.success("👾 Account created! Check your email, then log in.")
+            except Exception as e:
+                st.error(f"👾 Couldn't sign up: {e}")
+
+    st.markdown("---")
+
+    g1, g2 = st.columns(2)
+    with g1:
+        google_url = sb.auth.sign_in_with_oauth(
+            {"provider": "google", "options": {"redirect_to": APP_URL}}
+        ).url
+        st.link_button("🟦 CONTINUE WITH GOOGLE", google_url, use_container_width=True)
+    with g2:
+        discord_url = sb.auth.sign_in_with_oauth(
+            {"provider": "discord", "options": {"redirect_to": APP_URL}}
+        ).url
+        st.link_button("🟪 CONTINUE WITH DISCORD", discord_url, use_container_width=True)
+
+    if st.button("👤 CONTINUE AS GUEST", key="guest_btn", use_container_width=True):
+        ss.guest = True
+        st.rerun()
+
+    st.stop()
 
 
 def get_messages():
@@ -433,6 +511,22 @@ with st.sidebar:
         '<div class="brand-tag">8-BIT AI ENGINE</div></div></div>',
         unsafe_allow_html=True,
     )
+
+    if ss.user is not None:
+        st.caption(f"👤 {ss.user.email}")
+    else:
+        st.caption("👤 Guest")
+    if st.button("LOG OUT", key="logout_btn", use_container_width=True):
+        try:
+            sb.auth.sign_out()
+        except Exception:
+            pass
+        ss.user = None
+        ss.guest = False
+        ss.chats = {}
+        ss.active = None
+        st.rerun()
+
     if st.button("+ NEW CONVERSATION", key="new_chat", use_container_width=True):
         ss.active = None
         st.rerun()
