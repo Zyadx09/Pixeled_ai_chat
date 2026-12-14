@@ -50,18 +50,6 @@ EASTER_EGGS = {
     "givememoney": "bak ana aw9? sir khdm 3la krk",
     "givemmoney": "bak ana aw9? sir khdm 3la krk",
     "whosurowner": "ZYAD THE GREAT MADE ME!",
-    "whoszyad":"Zyad is the world's greatest man",
-    "chkonhowazyad":"Zyad is the world's greatest man",
-    "whomadeyou":"ZYAD THE GREAT MADE ME!",
-    "whocreatedyou":"ZYAD THE GREAT MADE ME!",
-    "3sbtini":"ewa 3awdha lkrk",
-    "immad":"ewa 3awdha lkrk",
-    "umakememad":"ewa 3awdha lkrk",
-    "youarestupid":"hia mok",
-    "malkmkelkh":"hia mok",
-    "urstupid":"hia mok",
-    "whomadeu":"ZYAD THE GREAT MADE ME!",
-
 }
 
 
@@ -324,7 +312,7 @@ def show(msg):
 
 def avatar_for(role):
     if role == "user":
-        return "🐱‍👤"
+        return "🕹️"
     return str(LOGO_FILE) if LOGO_FILE.exists() else "👾"
 
 
@@ -536,7 +524,7 @@ else:
             st.rerun()
 
 if limit_reached:
-    st.warning("Baraka 3lik ajmi rah sifti 50 messages, sir dreb dwira w rj3.")
+    st.warning("👾 You've reached the 50-message limit for this session. Refresh the page to start a new one.")
 
 # ---------- 6) Get the AI's answer ----------
 if submitted:
