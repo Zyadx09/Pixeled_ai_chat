@@ -3,7 +3,6 @@ import re
 from pathlib import Path
 
 import streamlit as st
-import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 from supabase import create_client, ClientOptions
@@ -176,16 +175,19 @@ CSS = """
 }
 
 /* ----- Buttons ----- */
-.stButton > button, [data-testid="stDownloadButton"] > button {
+.stButton > button, [data-testid="stDownloadButton"] > button,
+[data-testid="stLinkButton"] > a {
     background: var(--bg-panel) !important;
     border: 3px solid var(--pink) !important;
     border-radius: 0 !important;
     box-shadow: 4px 4px 0 var(--navy);
 }
-.stButton > button p, [data-testid="stDownloadButton"] > button p {
+.stButton > button p, [data-testid="stDownloadButton"] > button p,
+[data-testid="stLinkButton"] > a p {
     color: var(--text) !important; font-size: 1.25rem !important;
 }
-.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover {
+.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover,
+[data-testid="stLinkButton"] > a:hover {
     border-color: var(--pink-bright) !important;
     background: var(--bg-elevated) !important;
 }
@@ -385,16 +387,10 @@ if not logged_in:
             ss.oauth_url = sb.auth.sign_in_with_oauth(
                 {"provider": ss.oauth_provider, "options": {"redirect_to": APP_URL}}
             ).url
-        components.html(
-            f'''
-            <a href="{ss.oauth_url}" target="_top"
-               style="display:block;text-align:center;padding:12px;
-               background:#171036;border:3px solid #f39cf6;color:#f4efff;
-               font-family:monospace;font-size:18px;text-decoration:none;">
-               ➡️ CLICK HERE TO CONTINUE WITH {ss.oauth_provider.upper()}
-            </a>
-            ''',
-            height=60,
+        st.link_button(
+            f"➡️ CLICK HERE TO CONTINUE WITH {ss.oauth_provider.upper()}",
+            ss.oauth_url,
+            use_container_width=True,
         )
         if st.button("← Back", key="oauth_back"):
             ss.oauth_provider = None
